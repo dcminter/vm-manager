@@ -373,7 +373,7 @@ mod tests {
         assert_eq!(changed.notes, ["comments in the file are not kept"]);
         assert!(!scratch.text().contains('#'));
         let changed = scratch.apply(&set(Key::AutoPull, "true")).unwrap();
-        assert!(changed.notes.is_empty());
+        assert_eq!(changed.notes, Vec::<String>::new());
     }
 
     #[test]

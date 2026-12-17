@@ -1000,7 +1000,7 @@ mod tests {
         let bytes = archive(&[entry("empty.toml", b'0', b"")]);
         let files = read_all(&bytes);
         assert_eq!(files.len(), 1);
-        assert!(files[0].contents.is_empty());
+        assert_eq!(files[0].contents, []);
     }
 
     #[test]
@@ -1090,7 +1090,7 @@ mod tests {
     #[test]
     fn an_empty_stream_yields_nothing() {
         let mut source = &b""[..];
-        assert!(read(&mut source, 1 << 20).unwrap().unwrap().is_empty());
+        assert_eq!(read(&mut source, 1 << 20).unwrap().unwrap(), []);
     }
 
     #[test]

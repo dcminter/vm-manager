@@ -361,6 +361,13 @@ pub fn copy_command(
     })
 }
 
+pub fn sftp_command(name: &str, directory: &str) -> Command {
+    Command::Sftp {
+        name: name.to_owned(),
+        path: blank(directory),
+    }
+}
+
 /// A dialog with a page of rows, a Cancel button and one that confirms.
 pub struct Form {
     pub dialog: adw::Dialog,
@@ -941,6 +948,18 @@ pub fn copy_dialog(parent: &impl IsA<gtk::Widget>, name: &str, sink: Rc<dyn Fn(C
     );
 }
 
+pub fn sftp_dialog(parent: &impl IsA<gtk::Widget>, name: &str, sink: Rc<dyn Fn(Command)>) {
+    let form = Form::new(&format!("SFTP session on {name}"), "Open", false);
+    let group = form.group("Start in");
+    let directory = entry(&group, "Directory in the guest, or the home directory", "");
+    let name = name.to_owned();
+    form.present(
+        parent,
+        move || Ok(vec![sftp_command(&name, &directory.text())]),
+        sink,
+    );
+}
+
 pub fn import_dialog(parent: &impl IsA<gtk::Widget>, host: &Host, sink: Rc<dyn Fn(Command)>) {
     let form = Form::new("Import an Image", "Import", false);
     let group = form.group("Source");
@@ -1274,7 +1293,7 @@ mod tests {
         assert_eq!(request.cpus, 1);
         assert_eq!(request.pull, None);
         assert_eq!(request.ssh_config, None);
-        assert!(request.ports.is_empty());
+        assert_eq!(request.ports, []);
         assert!(request.name.is_none());
         assert!(!request.auto_remove);
     }
@@ -1632,11 +1651,26 @@ mod tests {
     }
 
     #[test]
+    fn an_sftp_session_starts_in_the_directory_given_or_at_home() {
+        let path = |directory: &str| match sftp_command("demo", directory) {
+            Command::Sftp { name, path } => {
+                assert_eq!(name, "demo");
+                path
+            }
+            _ => panic!("not an sftp session"),
+        };
+        assert_eq!(path("/etc"), Some("/etc".to_owned()));
+        assert_eq!(path("  /tmp/a dir  "), Some("/tmp/a dir".to_owned()));
+        assert_eq!(path(""), None);
+        assert_eq!(path("   "), None);
+    }
+
+    #[test]
     fn ports_and_shares_are_read_from_loose_text() {
         let ports = parse_ports("80:80,\n 443:443 22:2222").unwrap_or_default();
         assert_eq!(ports.len(), 3);
         assert!(parse_ports("nope").is_err());
-        assert!(parse_shares("").unwrap_or_default().is_empty());
+        assert_eq!(parse_shares("").unwrap_or_default(), []);
         assert!(parse_shares("/nonexistent:/mnt").is_err());
     }
 }

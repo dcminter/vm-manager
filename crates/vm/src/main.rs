@@ -222,6 +222,15 @@ enum Command {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         command: Vec<String>,
     },
+    /// Open an SFTP session on an instance
+    Sftp {
+        /// Instance name
+        #[arg(add = ArgValueCandidates::new(completion::running_instance))]
+        name: String,
+        /// Directory in the guest to start in
+        #[arg(value_name = "DIR")]
+        path: Option<String>,
+    },
     /// Run a command in an instance with its arguments unchanged; exits with its status, or 125
     Exec {
         /// Instance name
@@ -713,16 +722,9 @@ fn machine_command(cli: &Cli, style: Style) -> vm_core::Result<Option<Outcome>> 
         Command::Screenshot { name, file } => {
             Box::new(vm_core::screen::capture(name, file.as_deref())?)
         }
-        Command::Ssh { name, command } => {
+        Command::Ssh { .. } | Command::Sftp { .. } | Command::Exec { .. } | Command::Cp { .. } => {
             // Either this replaces the process or it reports why it could not.
-            return machines::connect(name, command).map(|held| match held {});
-        }
-        Command::Exec { .. } => {
-            // Either this replaces the process or it reports why it could not.
-            return execute(&cli.command).map(|held| match held {});
-        }
-        Command::Cp { from, to } => {
-            return machines::copy(from, to).map(|held| match held {});
+            return replace(&cli.command).map(|held| match held {});
         }
         Command::Stop { names, timeout } => Batch::each(names, |name| {
             Ok(Box::new(vm_core::machines::stop(
@@ -771,6 +773,16 @@ const fn forwards_input(interactive: bool, tty: bool, stdin_is_terminal: bool) -
     interactive || (tty && stdin_is_terminal)
 }
 
+/// Replaces this process with `ssh`, `sftp` or `scp` reaching a guest.
+fn replace(command: &Command) -> vm_core::Result<std::convert::Infallible> {
+    match command {
+        Command::Ssh { name, command } => machines::connect(name, command),
+        Command::Sftp { name, path } => machines::transfer(name, path.as_deref()),
+        Command::Cp { from, to } => machines::copy(from, to),
+        _ => execute(command),
+    }
+}
+
 /// Runs what a `vm exec` asks for in place of this process.
 fn execute(command: &Command) -> vm_core::Result<std::convert::Infallible> {
     let Command::Exec {
@@ -801,11 +813,9 @@ fn execute(command: &Command) -> vm_core::Result<std::convert::Infallible> {
     machines::execute(name, &request, std::time::Duration::from_secs(*wait))
 }
 
-/// The rest, which need both.
-fn catalogue_command(cli: &Cli, style: Style) -> vm_core::Result<Box<dyn Report>> {
-    let config = vm_core::config::Config::load()?;
-    let sources = paths::catalogue_sources(&config);
-    let (origin, named) = match &cli.command {
+/// Which catalogues `vm images` asks for; every other command reads them all.
+fn listed_sources(command: &Command) -> (Origin, Option<&str>) {
+    match command {
         Command::Images {
             local,
             remote,
@@ -813,7 +823,14 @@ fn catalogue_command(cli: &Cli, style: Style) -> vm_core::Result<Box<dyn Report>
             ..
         } => (Origin::of(*local, *remote), catalogue.as_deref()),
         _ => (Origin::All, None),
-    };
+    }
+}
+
+/// The rest, which need both.
+fn catalogue_command(cli: &Cli, style: Style) -> vm_core::Result<Box<dyn Report>> {
+    let config = vm_core::config::Config::load()?;
+    let sources = paths::catalogue_sources(&config);
+    let (origin, named) = listed_sources(&cli.command);
     let catalogue =
         Catalogue::load_layered(&vm_core::images::select_sources(sources, origin, named)?)?;
     let store = Store::discover()?;
@@ -888,6 +905,7 @@ fn catalogue_command(cli: &Cli, style: Style) -> vm_core::Result<Box<dyn Report>
         Command::Ps { .. }
         | Command::Start { .. }
         | Command::Ssh { .. }
+        | Command::Sftp { .. }
         | Command::Exec { .. }
         | Command::Cp { .. }
         | Command::Stop { .. }
@@ -1843,6 +1861,27 @@ mod tests {
         assert_eq!(failure_status(&exec.command), ExitCode::from(125));
         let ssh = Cli::try_parse_from(["vm", "ssh", "box", "true"]).unwrap();
         assert_eq!(failure_status(&ssh.command), ExitCode::FAILURE);
+        let sftp = Cli::try_parse_from(["vm", "sftp", "box"]).unwrap();
+        assert_eq!(failure_status(&sftp.command), ExitCode::FAILURE);
+    }
+
+    #[test]
+    fn sftp_takes_a_name_and_an_optional_guest_directory() {
+        use clap::Parser as _;
+        let parsed = |words: &[&str]| match Cli::try_parse_from(words).map(|cli| cli.command) {
+            Ok(Command::Sftp { name, path }) => Some((name, path)),
+            _ => None,
+        };
+        assert_eq!(
+            parsed(&["vm", "sftp", "box"]),
+            Some(("box".to_owned(), None))
+        );
+        assert_eq!(
+            parsed(&["vm", "sftp", "box", "/etc"]),
+            Some(("box".to_owned(), Some("/etc".to_owned())))
+        );
+        assert_eq!(parsed(&["vm", "sftp"]), None);
+        assert_eq!(parsed(&["vm", "sftp", "box", "/etc", "/tmp"]), None);
     }
 
     #[test]

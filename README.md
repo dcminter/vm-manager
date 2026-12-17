@@ -45,6 +45,7 @@ cargo run -p vm -- images
 | `vm ssh <name>` | Open a shell on a machine, or run a command in it |
 | `vm exec <name> -- <command>` | Run a command in a machine with its arguments, streams and exit status intact |
 | `vm cp <from> <to>` | Copy files, naming one side as `name:path` |
+| `vm sftp <name> [dir]` | Open an SFTP session on a machine |
 | `vm ps` | List machines; `--all` includes stopped ones, `--follow` refreshes, `-q` lists names only |
 | `vm stop <name>...` | Ask the guests to shut down, then force them |
 | `vm pause <name>...` | Stop machines' processors |

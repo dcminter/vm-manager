@@ -609,6 +609,15 @@ pub fn ssh_arguments(name: &str, command: &[String]) -> Result<Vec<String>> {
     crate::access::ssh(&held, &directory, command)
 }
 
+/// The `sftp` arguments that reach a machine, optionally starting in a guest directory.
+pub fn sftp_arguments(name: &str, path: Option<&str>) -> Result<Vec<String>> {
+    let instances = Instances::discover()?;
+    let directory = instances.open(name)?;
+    let held = directory.read()?;
+    answering(&held)?;
+    crate::access::sftp(&held, &directory, path)
+}
+
 /// The `ssh` arguments that run a command in a machine, once it accepts the key or `wait` runs out.
 pub fn exec_arguments(
     name: &str,
@@ -1425,7 +1434,7 @@ mod tests {
             ..Changes::default()
         };
         apply(&directory, &mut held, &changes).unwrap();
-        assert!(held.ports.is_empty());
+        assert_eq!(held.ports, []);
     }
 
     #[test]
@@ -1465,7 +1474,7 @@ mod tests {
         };
         assert!(no_usb.any());
         apply(&directory, &mut held, &no_usb).unwrap();
-        assert!(held.usb.is_empty());
+        assert_eq!(held.usb, []);
         assert_eq!(directory.read().unwrap(), held);
         let text = std::fs::read_to_string(directory.path().join("instance.toml")).unwrap();
         assert!(
@@ -1762,7 +1771,7 @@ mod tests {
         assert_eq!(tail(text, None), ["one", "two", "three"]);
         assert_eq!(tail(text, Some(2)), ["two", "three"]);
         assert_eq!(tail(text, Some(9)), ["one", "two", "three"]);
-        assert!(tail("", Some(5)).is_empty());
+        assert_eq!(tail("", Some(5)), Vec::<String>::new());
         assert_eq!(tail(text, Some(0)).len(), 0);
     }
 
@@ -1787,7 +1796,7 @@ mod tests {
             password: None,
         };
         assert!(seed.image().is_ok());
-        assert!(tail("", None).is_empty());
+        assert_eq!(tail("", None), Vec::<String>::new());
     }
 
     fn share(tag: &str) -> Share {

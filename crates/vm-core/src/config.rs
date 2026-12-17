@@ -500,7 +500,7 @@ mod tests {
         assert_eq!(remotes[0].name, PROJECT_CATALOGUE);
         assert_eq!(remotes[0].url, PROJECT_CATALOGUE_URL);
         assert_eq!(remotes[0].path, DEFAULT_CATALOGUE_PATH);
-        assert!(config.locals.is_empty());
+        assert_eq!(config.locals, []);
     }
 
     #[test]
@@ -676,7 +676,7 @@ mod tests {
     #[test]
     fn the_user_running_the_tests_has_a_login_name() {
         let name = current_user().unwrap();
-        assert!(!name.is_empty());
+        assert_ne!(name, "");
         assert!(!name.contains('\n'));
     }
 
@@ -830,7 +830,7 @@ mod tests {
             .map(|held| held.name.as_str())
             .collect();
         assert_eq!(names, ["mine", "team"]);
-        assert!(settings.remotes.is_empty());
+        assert_eq!(settings.remotes, []);
         assert!(settings.remove_local("mine"));
         assert!(!settings.remove_local("mine"));
     }

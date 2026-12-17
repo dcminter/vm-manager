@@ -47,6 +47,12 @@ pub fn execute(
     Err(exec("ssh", &arguments))
 }
 
+/// Replaces this process with `sftp`, optionally starting in a guest directory.
+pub fn transfer(name: &str, path: Option<&str>) -> Result<std::convert::Infallible> {
+    let arguments = machines::sftp_arguments(name, path)?;
+    Err(exec("sftp", &arguments))
+}
+
 /// Copies between here and a guest, the same way.
 pub fn copy(from: &str, to: &str) -> Result<std::convert::Infallible> {
     let arguments = machines::scp_arguments(from, to)?;
@@ -76,13 +82,13 @@ pub fn gui() -> Error {
     }
 }
 
-fn exec(program: &str, arguments: &[String]) -> Error {
+fn exec(program: &'static str, arguments: &[String]) -> Error {
     use std::os::unix::process::CommandExt as _;
     // Returns only on failure.
     let source = std::process::Command::new(program).args(arguments).exec();
     if source.kind() == std::io::ErrorKind::NotFound {
         Error::MissingTool {
-            binary: "ssh",
+            binary: program,
             package: "openssh-client",
             operation: "reaching a virtual machine",
         }
@@ -153,6 +159,6 @@ mod tests {
         let text = "one\ntwo\nthree\n";
         assert_eq!(last_lines(text, None), ["one", "two", "three"]);
         assert_eq!(last_lines(text, Some(2)), ["two", "three"]);
-        assert!(last_lines("", Some(5)).is_empty());
+        assert_eq!(last_lines("", Some(5)), Vec::<&str>::new());
     }
 }

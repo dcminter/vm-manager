@@ -1287,7 +1287,7 @@ mod tests {
         assert_eq!(tables.machines.checked().len(), 2);
         tables.machines.set_all_checked(false);
         settle();
-        assert!(tables.machines.checked().is_empty());
+        assert_eq!(tables.machines.checked(), []);
     }
 
     fn a_replayed_console_draws_no_answers_from_the_terminal() {

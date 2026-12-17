@@ -672,7 +672,10 @@ mod tests {
         assert_eq!(error.kind(), "archive-unreadable", "{error}");
         assert!(error.to_string().contains("a.vmdk, b.ovf"), "{error}");
         assert!(scratch.staged().is_empty(), "{:?}", scratch.staged());
-        assert!(scratch.catalogue().entries().is_empty());
+        assert_eq!(
+            scratch.catalogue().entries(),
+            Vec::<&crate::catalogue::Entry>::new()
+        );
     }
 
     #[test]
@@ -921,11 +924,11 @@ mod tests {
         let imported = scratch
             .import(&Source::File(top), "mine:1", |_| {})
             .unwrap();
-        assert!(
+        assert_eq!(
             conversion::probe(&imported.path, "testing")
                 .unwrap()
-                .external
-                .is_empty()
+                .external,
+            Vec::<String>::new()
         );
     }
 

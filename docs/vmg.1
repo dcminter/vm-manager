@@ -22,9 +22,12 @@ reports for it, and the actions its state allows. An image's tab shows what
 .B vm inspect
 reports for an image. Right-clicking a table row offers the same actions.
 .PP
-Consoles, shells, logs and file copies open as terminal tabs. A console tab is
-attached to the machine's serial console; a shell tab runs
+Consoles, shells, logs, file copies and SFTP sessions open as terminal tabs. A
+console tab is attached to the machine's serial console; a shell tab runs
 .BR ssh ;
+an SFTP tab runs
+.BR sftp ,
+starting in the directory given or the account's home directory;
 a log tab follows the console log, whole or by its last lines.
 .PP
 The listing refreshes every two seconds and after every action. Progress is
@@ -56,8 +59,8 @@ with its options in the settings dialog and
 Pause, Unpause, Stop, Kill, Remove…
 .BR pause ", " unpause ", " stop ", " kill " and " rm .
 .TP
-Console, Shell, Run Command…, Logs, Copy Files…, Screen, Screenshot…, Clone…
-.BR console ", " ssh ", " exec ", " logs ", " cp ", " screen ", " screenshot " and " clone .
+Console, Shell, Run Command…, Logs, Copy Files…, SFTP…, Screen, Screenshot…, Clone…
+.BR console ", " ssh ", " exec ", " logs ", " cp ", " sftp ", " screen ", " screenshot " and " clone .
 Run Command… runs a command line through
 .BR sh (1)
 in a terminal tab, which shows its exit status when it ends.

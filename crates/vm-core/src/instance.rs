@@ -972,7 +972,7 @@ mod tests {
     #[test]
     fn listing_a_state_directory_that_does_not_exist_yet_is_empty() {
         let scratch = Scratch::new("empty");
-        assert!(scratch.instances().names().unwrap().is_empty());
+        assert_eq!(scratch.instances().names().unwrap(), Vec::<String>::new());
     }
 
     #[test]

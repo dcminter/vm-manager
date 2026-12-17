@@ -631,7 +631,7 @@ mod tests {
         let scratch = Scratch::new("ejected");
         scratch.blob(&digest('a'));
         cdrom_machine(&scratch, "installed", &digest('a'), false);
-        assert!(scratch.machines(false).is_empty());
+        assert_eq!(scratch.machines(false), []);
         assert_eq!(
             summary(&scratch.images(false)),
             [(Kind::Image, short(&digest('a')), Reason::Orphaned)]
@@ -652,8 +652,8 @@ mod tests {
             [(Kind::Machine, "installing".to_owned(), Reason::ImageGone)]
         );
         scratch.blob(&digest('a'));
-        assert!(scratch.machines(false).is_empty());
-        assert!(scratch.images(false).is_empty());
+        assert_eq!(scratch.machines(false), []);
+        assert_eq!(scratch.images(false), []);
     }
 
     #[test]
@@ -661,7 +661,7 @@ mod tests {
         let scratch = Scratch::new("stopped");
         scratch.blob(&digest('a'));
         scratch.machine("one", &digest('a'), false);
-        assert!(scratch.machines(false).is_empty());
+        assert_eq!(scratch.machines(false), []);
         assert_eq!(
             summary(&scratch.machines(true)),
             [(Kind::Machine, "one".to_owned(), Reason::Stopped)]
@@ -672,7 +672,7 @@ mod tests {
     fn a_running_machine_is_never_removed() {
         let scratch = Scratch::new("running");
         scratch.machine("one", &digest('a'), true);
-        assert!(scratch.machines(true).is_empty());
+        assert_eq!(scratch.machines(true), []);
     }
 
     #[test]
@@ -692,7 +692,7 @@ mod tests {
         let scratch = Scratch::new("unreadable");
         let directory = scratch.instances().create("broken").unwrap();
         fs::write(directory.record(), "not toml").unwrap();
-        assert!(scratch.machines(false).is_empty());
+        assert_eq!(scratch.machines(false), []);
         assert_eq!(
             summary(&scratch.machines(true)),
             [(Kind::Machine, "broken".to_owned(), Reason::Unreadable)]
@@ -705,7 +705,7 @@ mod tests {
         let directory = scratch.instances().create("broken").unwrap();
         fs::write(directory.record(), "not toml").unwrap();
         let _listener = std::os::unix::net::UnixListener::bind(directory.monitor()).unwrap();
-        assert!(scratch.machines(true).is_empty());
+        assert_eq!(scratch.machines(true), []);
     }
 
     #[test]
@@ -755,7 +755,7 @@ mod tests {
         let socket = scratch.0.join("run/fedcba9876543210.sock");
         let _listener = std::os::unix::net::UnixListener::bind(&socket).unwrap();
         fs::write(scratch.0.join("run/fedcba9876543210.console"), "").unwrap();
-        assert!(scratch.machines(true).is_empty());
+        assert_eq!(scratch.machines(true), []);
     }
 
     #[test]
@@ -783,7 +783,7 @@ mod tests {
         let scratch = Scratch::new("unused");
         scratch.blob(&digest('a'));
         scratch.entry("debian", &digest('a'), true);
-        assert!(scratch.images(false).is_empty());
+        assert_eq!(scratch.images(false), []);
         assert_eq!(
             summary(&scratch.images(true)),
             [(Kind::Image, "debian:1".to_owned(), Reason::Unused)]
@@ -796,7 +796,7 @@ mod tests {
         scratch.blob(&digest('a'));
         scratch.entry("mine", &digest('a'), false);
         scratch.entry("alsofetchable", &digest('a'), true);
-        assert!(scratch.images(true).is_empty());
+        assert_eq!(scratch.images(true), []);
     }
 
     #[test]
@@ -829,7 +829,7 @@ mod tests {
         if !made.is_ok_and(|status| status.success()) {
             return;
         }
-        assert!(scratch.images(true).is_empty());
+        assert_eq!(scratch.images(true), []);
     }
 
     #[test]
@@ -843,7 +843,7 @@ mod tests {
         let catalogue = scratch.catalogue();
         let removing = machines(&instances, &store, &catalogue, true).unwrap();
         let used = in_use(&instances, &store, &removing).unwrap();
-        assert!(used.is_empty());
+        assert_eq!(used, Vec::<std::path::PathBuf>::new());
         let kept = in_use(&instances, &store, &[]).unwrap();
         assert_eq!(kept.len(), 1);
         assert_eq!(
@@ -880,7 +880,7 @@ mod tests {
         fs::write(blobs.join("sha512/abc.partial"), "x").unwrap();
         let store = scratch.store();
         let catalogue = scratch.catalogue();
-        assert!(images(&store, &catalogue, &[], true, SystemTime::now()).is_empty());
+        assert_eq!(images(&store, &catalogue, &[], true, SystemTime::now()), []);
         let later = SystemTime::now() + PARTIAL_AGE;
         assert_eq!(
             summary(&images(&store, &catalogue, &[], false, later)),
@@ -932,7 +932,7 @@ mod tests {
             Reason::Interrupted,
         ];
         for reason in reasons {
-            assert!(!reason.describe().is_empty());
+            assert_ne!(reason.describe(), "");
         }
         assert_eq!(
             reasons.map(Reason::name),

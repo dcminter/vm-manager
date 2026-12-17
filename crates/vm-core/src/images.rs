@@ -292,7 +292,7 @@ mod tests {
             (STORE_CATALOGUE, Kind::Local),
         ]);
         assert_eq!(hidden(&layered, "mine", "1"), ["team", "project"]);
-        assert!(hidden(&layered, "mine", "2").is_empty());
+        assert_eq!(hidden(&layered, "mine", "2"), Vec::<String>::new());
         let _ = std::fs::remove_dir_all(root);
         let (layered, root) = catalogue(&[("project", Kind::Remote)]);
         assert_eq!(hidden(&layered, "mine", "1"), ["project"]);
@@ -332,7 +332,7 @@ mod tests {
         assert_eq!(selected(Origin::Remote, None), ["project", "internal"]);
         assert_eq!(selected(Origin::Local, None), ["team", "store"]);
         assert_eq!(selected(Origin::All, Some("team")), ["team"]);
-        assert!(selected(Origin::Remote, Some("team")).is_empty());
+        assert_eq!(selected(Origin::Remote, Some("team")), Vec::<String>::new());
         let error = select_sources(sources(), Origin::All, Some("nope")).unwrap_err();
         assert_eq!(error.kind(), "unknown-catalogue");
         assert!(error.to_string().contains("internal"), "{error}");

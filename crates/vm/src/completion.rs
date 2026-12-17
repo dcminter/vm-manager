@@ -488,7 +488,7 @@ mod tests {
     #[test]
     fn no_state_directory_offers_nothing() {
         let scratch = Scratch::new("empty");
-        assert!(super::instances(&scratch.instances(), Wanted::Any).is_empty());
+        assert_eq!(super::instances(&scratch.instances(), Wanted::Any), []);
     }
 
     #[test]
@@ -574,7 +574,7 @@ mod tests {
     fn a_copy_offers_nothing_once_an_instance_is_named() {
         let running = vec![CompletionCandidate::new("web")];
         let paths = |_: &OsStr| vec![CompletionCandidate::new("docs/")];
-        assert!(copy_candidates(OsStr::new("web:/et"), running, &paths).is_empty());
+        assert_eq!(copy_candidates(OsStr::new("web:/et"), running, &paths), []);
     }
 
     fn complete(line: &[&str]) -> Vec<String> {
@@ -772,7 +772,7 @@ mod tests {
             "deb",
             &[],
         );
-        assert!(offered.replies.is_empty());
+        assert_eq!(offered.replies, Vec::<String>::new());
     }
 
     #[test]

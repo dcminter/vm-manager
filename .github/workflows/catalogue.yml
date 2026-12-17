@@ -22,6 +22,7 @@ jobs:
     steps:
       - name: Install the build environment
         run: |
+          echo 'Acquire::Retries "5";' >/etc/apt/apt.conf.d/80-retries
           apt-get update
           apt-get install -y --no-install-recommends build-essential ca-certificates curl git
       - uses: actions/checkout@v4

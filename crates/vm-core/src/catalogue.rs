@@ -1082,7 +1082,7 @@ size = 1024
             (alpine.catalogue.as_str(), alpine.kind),
             ("internal", Kind::Remote)
         );
-        assert!(alpine.shadows.is_empty());
+        assert_eq!(alpine.shadows, Vec::<String>::new());
     }
 
     #[test]

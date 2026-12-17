@@ -431,7 +431,7 @@ mod tests {
         let mut client = client(&[r#"{"event": "SHUTDOWN"}"#, r#"{"return": {}}"#]);
         client.powerdown().unwrap();
         assert_eq!(client.take_events().len(), 1);
-        assert!(client.take_events().is_empty());
+        assert_eq!(client.take_events(), []);
     }
 
     #[test]

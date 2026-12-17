@@ -99,21 +99,18 @@ impl Outcome {
             Self::Screen(None) => "Closed the screen viewer".to_owned(),
             Self::Configured(configuration::Outcome::Changed(changed)) => changed.summary.clone(),
             Self::Configured(_) => "Configuration read".to_owned(),
-            Self::Terminal {
-                kind: Terminal::Shell,
-                name,
-                ..
-            } => format!("Opened a shell on {name}"),
-            Self::Terminal {
-                kind: Terminal::Copy,
-                name,
-                ..
-            } => format!("Copying with {name}"),
-            Self::Terminal {
-                kind: Terminal::Command,
-                name,
-                ..
-            } => format!("Running a command on {name}"),
+            Self::Terminal { kind, name, .. } => kind.describe(name),
+        }
+    }
+}
+
+impl Terminal {
+    fn describe(self, name: &str) -> String {
+        match self {
+            Self::Shell => format!("Opened a shell on {name}"),
+            Self::Copy => format!("Copying with {name}"),
+            Self::Sftp => format!("Opened an SFTP session on {name}"),
+            Self::Command => format!("Running a command on {name}"),
         }
     }
 }
@@ -264,6 +261,7 @@ impl VmgWindow {
             Action::Screenshot => self.choose_screenshot(&name),
             Action::Clone => forms::clone_dialog(self, &name, running, self.sink()),
             Action::CopyFiles => forms::copy_dialog(self, &name, self.sink()),
+            Action::Sftp => forms::sftp_dialog(self, &name, self.sink()),
             Action::Remove => self.confirm_remove_machines(&[(name, running)]),
             _ => {}
         }
@@ -470,6 +468,7 @@ impl VmgWindow {
                 let title = match kind {
                     Terminal::Shell => format!("{name} shell"),
                     Terminal::Copy => format!("{name} copy"),
+                    Terminal::Sftp => format!("{name} sftp"),
                     Terminal::Command => format!("{name} command"),
                 };
                 self.open_terminal(&key, &title, tab);

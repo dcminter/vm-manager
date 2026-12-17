@@ -282,6 +282,13 @@ vm exec \-it box \-\- htop
 Copy files to or from a machine, writing one side as
 .IR NAME:PATH .
 .TP
+.BI sftp " NAME " [\fIDIR\fR]
+Open an
+.BR sftp (1)
+session on a machine, starting in
+.I DIR
+on the guest, or in the account's home directory.
+.TP
 .B ps
 List running machines;
 .B \-\-all
@@ -303,7 +310,8 @@ seconds (default 30).
 Stop machines' processors. Nothing is saved, so a paused machine does not
 survive a host reboot or
 .BR "vm kill" .
-.B vm ssh
+.BR "vm ssh" ,
+.B vm sftp
 and
 .B vm cp
 refuse a paused machine.
@@ -622,6 +630,7 @@ installer also placed the removable-media loader, such as
 .BR ssh (1),
 .BR ssh_config (5),
 .BR scp (1),
+.BR sftp (1),
 .BR qemu\-system\-x86_64 (1),
 .BR qemu\-img (1),
 .BR virtiofsd (1),

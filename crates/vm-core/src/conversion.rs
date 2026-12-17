@@ -323,7 +323,10 @@ mod tests {
         assert_eq!(probed.external, [base.display().to_string()]);
         let out = scratch.0.join("flat.qcow2");
         convert(&conversion(&top, "qcow2", &out), None).unwrap();
-        assert!(probe(&out, "testing").unwrap().external.is_empty());
+        assert_eq!(
+            probe(&out, "testing").unwrap().external,
+            Vec::<String>::new()
+        );
     }
 
     #[test]
@@ -383,7 +386,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(probed.format, "vmdk");
-        assert!(probed.external.is_empty());
+        assert_eq!(probed.external, Vec::<String>::new());
         let probed = parse_probe(
             r#"{"format": "qcow2", "filename": "a", "backing-filename": "/etc/x", "children": [{"name": "extents.0", "info": {"filename": "/etc/x"}}]}"#,
         )

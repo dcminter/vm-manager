@@ -45,6 +45,7 @@ pub enum Terminal {
     Shell,
     Command,
     Copy,
+    Sftp,
 }
 
 #[derive(Debug, Clone)]
@@ -118,6 +119,10 @@ pub enum Command {
         from: String,
         to: String,
     },
+    Sftp {
+        name: String,
+        path: Option<String>,
+    },
 }
 
 impl Command {
@@ -152,6 +157,7 @@ impl Command {
             Self::Shell { name, .. } => format!("Opening a shell on {name}"),
             Self::Exec { name, .. } => format!("Waiting for {name} to accept its key"),
             Self::Copy { from, to } => format!("Copying {from} to {to}"),
+            Self::Sftp { name, .. } => format!("Opening an SFTP session on {name}"),
         }
     }
 
@@ -165,6 +171,7 @@ impl Command {
                 | Self::Shell { .. }
                 | Self::Exec { .. }
                 | Self::Copy { .. }
+                | Self::Sftp { .. }
                 | Self::Prune { dry_run: true, .. }
         )
     }
@@ -353,8 +360,18 @@ fn perform(command: &Command, progress: &dyn Fn(String, Option<f64>)) -> Result<
             arguments: machines::exec_arguments(name, request, *wait)?,
         },
         Command::Copy { from, to } => copy_terminal(from, to)?,
+        Command::Sftp { name, path } => sftp_terminal(name, path.as_deref())?,
     };
     Ok(Performed::Outcome(outcome))
+}
+
+fn sftp_terminal(name: &str, path: Option<&str>) -> Result<Outcome> {
+    Ok(Outcome::Terminal {
+        kind: Terminal::Sftp,
+        name: name.to_owned(),
+        program: "sftp".to_owned(),
+        arguments: machines::sftp_arguments(name, path)?,
+    })
 }
 
 /// The scp run for a copy, named after whichever side is the guest.

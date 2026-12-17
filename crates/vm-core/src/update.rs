@@ -452,7 +452,7 @@ digest = "sha512:{}"
     #[test]
     fn an_archive_without_the_directory_selects_nothing() {
         let files = vec![file("repo-main/src/main.rs", "x")];
-        assert!(select(&files, "catalogue").is_empty());
+        assert_eq!(select(&files, "catalogue"), []);
     }
 
     #[test]

@@ -707,7 +707,7 @@ mod tests {
 
     #[test]
     fn devices_become_hypervisor_arguments() {
-        assert!(arguments(&instance(&[], &[])).is_empty());
+        assert_eq!(arguments(&instance(&[], &[])), Vec::<String>::new());
         assert_eq!(
             arguments(&instance(&["01:00.0", "01:00.1"], &["046d:c52b", "1-2.3"])),
             [
@@ -1068,7 +1068,7 @@ mod tests {
             )]
         );
         let nowhere = Host::at(Path::new("/nonexistent"));
-        assert!(nowhere.pci_candidates().is_empty());
-        assert!(nowhere.usb_candidates().is_empty());
+        assert_eq!(nowhere.pci_candidates(), []);
+        assert_eq!(nowhere.usb_candidates(), []);
     }
 }

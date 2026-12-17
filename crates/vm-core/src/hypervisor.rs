@@ -668,7 +668,7 @@ mod tests {
         }
         let probed = crate::conversion::probe(&disk, "testing").unwrap();
         assert_eq!(probed.format, "qcow2");
-        assert!(probed.external.is_empty());
+        assert_eq!(probed.external, Vec::<String>::new());
         assert_eq!(crate::disk::usage(&disk).capacity, Some(32 * 1024 * 1024));
     }
 

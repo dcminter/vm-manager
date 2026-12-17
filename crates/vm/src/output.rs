@@ -247,7 +247,7 @@ mod tests {
         let names = ["one".to_owned(), "two".to_owned()];
         let report = Batch::each(&names, |_| Ok(fake())).unwrap();
         assert!(report.succeeded());
-        assert!(report.complaints().is_empty());
+        assert_eq!(report.complaints(), Vec::<String>::new());
     }
 
     #[test]

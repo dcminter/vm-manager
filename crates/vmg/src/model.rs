@@ -292,6 +292,7 @@ pub enum Action {
     Screenshot,
     Clone,
     CopyFiles,
+    Sftp,
     Settings,
     Eject,
     Remove,
@@ -321,6 +322,7 @@ impl Action {
             Self::Screenshot => "Screenshot…",
             Self::Clone => "Clone…",
             Self::CopyFiles => "Copy Files…",
+            Self::Sftp => "SFTP…",
             Self::Settings => "Settings…",
             Self::Eject => "Eject CD-ROM",
             Self::Remove | Self::RemoveImage => "Remove…",
@@ -345,7 +347,7 @@ impl Action {
             Self::Screen => "video-display-symbolic",
             Self::Screenshot => "camera-photo-symbolic",
             Self::Clone => "edit-copy-symbolic",
-            Self::CopyFiles => "folder-symbolic",
+            Self::CopyFiles | Self::Sftp => "folder-symbolic",
             Self::Settings | Self::Configure => "emblem-system-symbolic",
             Self::Eject => "media-eject-symbolic",
             Self::Remove | Self::RemoveImage | Self::Prune => "user-trash-symbolic",
@@ -566,7 +568,12 @@ pub fn machine_actions(state: &State, record: Option<&Instance>) -> Vec<Action> 
             }
             actions.extend([Action::Stop, Action::Kill, Action::Console]);
             if record.is_some_and(|held| held.seeded) {
-                actions.extend([Action::Shell, Action::RunCommand, Action::CopyFiles]);
+                actions.extend([
+                    Action::Shell,
+                    Action::RunCommand,
+                    Action::CopyFiles,
+                    Action::Sftp,
+                ]);
             }
             actions.extend([
                 Action::Logs,
@@ -1216,6 +1223,7 @@ mod tests {
         assert!(running.contains(&Action::Stop));
         assert!(!running.contains(&Action::Shell));
         assert!(!running.contains(&Action::RunCommand));
+        assert!(!running.contains(&Action::Sftp));
         let paused = machine_actions(&State::Live("paused".to_owned()), None);
         assert!(paused.contains(&Action::Unpause));
         let stopped = machine_actions(&State::Stopped, None);
@@ -1258,9 +1266,18 @@ mod tests {
         let running = machine_actions(&State::Live("running".to_owned()), Some(&record));
         assert!(running.contains(&Action::Shell));
         assert!(running.contains(&Action::RunCommand));
+        assert!(running.contains(&Action::Sftp));
         assert_eq!(Action::RunCommand.label(), "Run Command…");
+        assert_eq!(Action::Sftp.label(), "SFTP…");
         let stopped = machine_actions(&State::Stopped, Some(&record));
         assert!(!stopped.contains(&Action::RunCommand));
+        assert!(!stopped.contains(&Action::Sftp));
+        let unseeded = Instance {
+            seeded: false,
+            ..record.clone()
+        };
+        let foreign = machine_actions(&State::Live("running".to_owned()), Some(&unseeded));
+        assert!(!foreign.contains(&Action::Sftp));
 
         let rows = |held: &Instance| {
             devices_group(held)

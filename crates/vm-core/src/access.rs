@@ -1,4 +1,4 @@
-//! Arguments for the system `ssh` and `scp` to reach a guest.
+//! Arguments for the system `ssh`, `scp` and `sftp` to reach a guest.
 
 use crate::error::{Error, Result};
 use crate::instance::{Directory, Instance};
@@ -79,6 +79,17 @@ pub fn ssh(instance: &Instance, directory: &Directory, command: &[String]) -> Re
     let mut arguments = options(instance, directory, port);
     arguments.push("127.0.0.1".to_owned());
     arguments.extend(command.iter().cloned());
+    Ok(arguments)
+}
+
+/// The arguments for `sftp`, optionally starting in a directory on the guest.
+pub fn sftp(instance: &Instance, directory: &Directory, path: Option<&str>) -> Result<Vec<String>> {
+    let port = reachable(instance)?;
+    let mut arguments = options(instance, directory, port);
+    arguments.push(match path {
+        Some(path) if !path.is_empty() => format!("127.0.0.1:{path}"),
+        _ => "127.0.0.1".to_owned(),
+    });
     Ok(arguments)
 }
 
@@ -548,6 +559,126 @@ mod tests {
                 .kind(),
             "instance-stopped"
         );
+    }
+
+    #[test]
+    fn an_sftp_session_uses_the_options_of_ssh() {
+        let scratch = Scratch::new("sftpkey");
+        let directory = scratch.directory("one");
+        let arguments = sftp(&instance("one"), &directory, None).unwrap();
+        assert_eq!(
+            arguments,
+            ssh(&instance("one"), &directory, &[]).unwrap(),
+            "the options match those of ssh"
+        );
+    }
+
+    #[test]
+    fn an_sftp_session_without_a_path_ends_with_the_address() {
+        let scratch = Scratch::new("sftpbare");
+        let directory = scratch.directory("one");
+        let arguments = sftp(&instance("one"), &directory, None).unwrap();
+        assert_eq!(arguments.last().unwrap(), "127.0.0.1");
+        let empty = sftp(&instance("one"), &directory, Some("")).unwrap();
+        assert_eq!(empty.last().unwrap(), "127.0.0.1");
+    }
+
+    #[test]
+    fn an_sftp_session_starts_in_the_directory_asked_for() {
+        let scratch = Scratch::new("sftppath");
+        let directory = scratch.directory("one");
+        for (path, destination) in [
+            ("/etc", "127.0.0.1:/etc"),
+            ("notes", "127.0.0.1:notes"),
+            ("/tmp/a dir/", "127.0.0.1:/tmp/a dir/"),
+        ] {
+            let arguments = sftp(&instance("one"), &directory, Some(path)).unwrap();
+            assert_eq!(arguments.last().unwrap(), destination, "{path}");
+            assert_eq!(
+                arguments
+                    .iter()
+                    .filter(|held| held.starts_with("127.0.0.1"))
+                    .count(),
+                1
+            );
+        }
+    }
+
+    #[test]
+    fn an_sftp_session_uses_the_recorded_port_and_user() {
+        let scratch = Scratch::new("sftpport");
+        let mut held = instance("one");
+        held.ssh_port = Some(40_022);
+        held.user = "operator".to_owned();
+        let arguments = sftp(&held, &scratch.directory("one"), None).unwrap();
+        assert_eq!(
+            value(&arguments, "-o", "Port="),
+            Some("Port=40022".to_owned())
+        );
+        assert_eq!(
+            value(&arguments, "-o", "User="),
+            Some("User=operator".to_owned())
+        );
+    }
+
+    #[test]
+    fn an_sftp_session_needs_a_running_seeded_machine_with_a_port() {
+        let scratch = Scratch::new("sftpdenied");
+        let directory = scratch.directory("one");
+        let mut stopped = instance("one");
+        stopped.forget_process();
+        assert_eq!(
+            sftp(&stopped, &directory, None).unwrap_err().kind(),
+            "instance-stopped"
+        );
+        let mut unseeded = instance("one");
+        unseeded.seeded = false;
+        assert_eq!(
+            sftp(&unseeded, &directory, None).unwrap_err().kind(),
+            "no-guest-access"
+        );
+        let mut portless = instance("one");
+        portless.ssh_port = None;
+        assert_eq!(
+            sftp(&portless, &directory, None).unwrap_err().kind(),
+            "no-guest-access"
+        );
+    }
+
+    #[test]
+    fn the_system_sftp_accepts_the_options() {
+        // Failing to connect, rather than to parse, shows the options were accepted.
+        let scratch = Scratch::new("sftpparse");
+        let mut held = instance("one");
+        held.ssh_port = Some(1);
+        let mut arguments = sftp(&held, &scratch.directory("one"), Some("/")).unwrap();
+        arguments.splice(
+            0..0,
+            [
+                "-b",
+                "/dev/null",
+                "-o",
+                "BatchMode=yes",
+                "-o",
+                "ConnectTimeout=2",
+            ]
+            .map(str::to_owned),
+        );
+        let Ok(output) = std::process::Command::new("sftp")
+            .args(&arguments)
+            .stdin(std::process::Stdio::null())
+            .output()
+        else {
+            return;
+        };
+        let complaint = String::from_utf8_lossy(&output.stderr);
+        assert!(!output.status.success());
+        assert!(!complaint.contains("usage:"), "{complaint}");
+        assert!(
+            !complaint.contains("Bad configuration option"),
+            "{complaint}"
+        );
+        assert!(complaint.contains("onnect"), "{complaint}");
     }
 
     #[test]
